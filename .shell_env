@@ -1,0 +1,57 @@
+# Shared environment for bash and zsh.
+
+path_prepend() {
+  [ -n "$1" ] || return 0
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+  esac
+}
+
+path_append() {
+  [ -n "$1" ] || return 0
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$PATH:$1" ;;
+  esac
+}
+
+if [ -d "$HOME/.local/bin" ]; then
+  path_prepend "$HOME/.local/bin"
+fi
+if [ -d "$HOME/bin" ]; then
+  path_prepend "$HOME/bin"
+fi
+
+if [ -d "$HOME/coding/flutter/bin" ]; then
+  path_append "$HOME/coding/flutter/bin"
+fi
+
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+
+if [ -d "$ANDROID_HOME/emulator" ]; then
+  path_append "$ANDROID_HOME/emulator"
+fi
+if [ -d "$ANDROID_HOME/platform-tools" ]; then
+  path_append "$ANDROID_HOME/platform-tools"
+fi
+if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then
+  path_append "$ANDROID_HOME/cmdline-tools/latest/bin"
+fi
+
+if [ -d "$HOME/.local/npm-global/bin" ]; then
+  path_append "$HOME/.local/npm-global/bin"
+fi
+
+export EMSDK_QUIET=1
+export CONFIRM_DANGER=0
+if [ "${EMSDK_AUTOLOAD:-0}" = "1" ] && [ -f "$HOME/emsdk/emsdk_env.sh" ]; then
+  . "$HOME/emsdk/emsdk_env.sh"
+fi
+
+if [ -f "$HOME/.config/broot/launcher/bash/br" ]; then
+  . "$HOME/.config/broot/launcher/bash/br"
+fi
+
+export PATH

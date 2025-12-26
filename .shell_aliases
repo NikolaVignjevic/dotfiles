@@ -1,0 +1,87 @@
+# Shared aliases and small functions for bash and zsh.
+
+reload() {
+  if [ -n "$ZSH_VERSION" ]; then
+    . "$HOME/.zshrc"
+  elif [ -n "$BASH_VERSION" ]; then
+    . "$HOME/.bashrc"
+  else
+    return 1
+  fi
+}
+
+alias cls='clear'
+alias c='clear'
+alias ll='ls -la'
+alias la='ls -a --group-directories-first'
+alias l='ls -lah --group-directories-first'
+alias lz='ls -lashZ --group-directories-first'
+alias h='history'
+alias hg='history | grep '
+alias info='cpufetch; fastfetch'
+alias cd..='cd ..'
+
+# Set CONFIRM_DANGER=1 to enable prompts for dangerous commands.
+confirm_or_abort() {
+  if [ "${CONFIRM_DANGER:-1}" = "1" ]; then
+    printf "Run: %s? (yes/no) " "$1"
+    read -r reply
+    [ "$reply" = "yes" ] || return 1
+  fi
+  return 0
+}
+
+update() {
+  confirm_or_abort "sudo dnf update -y" || return 1
+  sudo dnf update -y
+}
+
+upgrade() {
+  confirm_or_abort "sudo dnf upgrade -y" || return 1
+  sudo dnf upgrade -y
+}
+alias debianStatus='systemctl status virtqemud.socket virtqemud.service libvirtd.service --no-pager'
+alias DNSclear='sudo resolvectl flush-caches'
+
+mountDebian() {
+  if [ ! -e /mnt/debian ]; then
+    echo "Missing mountpoint: /mnt/debian"
+    return 1
+  fi
+  if [ -e /dev/nbd0 ] && mount | rg -q "/dev/nbd0"; then
+    echo "/dev/nbd0 is already mounted."
+    return 1
+  fi
+  confirm_or_abort "mount Debian VHDX on /dev/nbd0" || return 1
+  sudo modprobe nbd max_part=16 \
+    && sudo qemu-nbd --connect=/dev/nbd0 /mnt/ntfs/Users/licht/AppData/Local/Packages/TheDebianProject.DebianGNULinux_76v4gfsz19hv4/LocalState/ext4.vhdx \
+    && sudo mount /dev/nbd0 /mnt/debian \
+    && sudo systemctl enable --now virtqemud.socket \
+    && sudo systemctl enable --now virtnetworkd.socket \
+    && sudo systemctl enable --now virtlogd.socket \
+    && sudo systemctl enable --now virtstoraged.socket
+}
+
+umountDebian() {
+  if ! mount | rg -q "/mnt/debian"; then
+    echo "/mnt/debian is not mounted."
+    return 1
+  fi
+  confirm_or_abort "unmount /mnt/debian and detach /dev/nbd0" || return 1
+  sudo umount -q /mnt/debian \
+    && sudo qemu-nbd --disconnect /dev/nbd0 > /dev/null \
+    && sudo rmmod nbd
+}
+
+updateOW() {
+  confirm_or_abort "restorecon + semanage for JS_event_in_cpp_organism" || return 1
+  sudo restorecon -Rv /home/nik/coding/JS_event_in_cpp_organism \
+    && sudo semanage fcontext -a -t httpd_sys_content_t "/home/nik/coding/JS_event_in_cpp_organism(/.*)?"
+}
+alias Organism='cd /home/nik/coding/JS_event_in_cpp_organism'
+
+alias missioncenter='flatpak run io.missioncenter.MissionCenter'
+alias codelife='code ~/coding/JS_event_in_cpp_organism/'
+alias gemini='npx -y @google/gemini-cli@latest'
+alias codex='npm i -g @openai/codex && codex'
+alias sourceGit='~/Applications/sourcegit-2025.40.linux.amd64.AppImage &'
